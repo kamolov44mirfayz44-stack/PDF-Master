@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user account profile, plan, favorites, and usage counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "planId": { "type": "string", "enum": ["free", "pro", "business"] },
+        "favoriteTools": { "type": "array", "description": "Up to 30 tool slugs" },
+        "conversionsToday": { "type": "integer" },
+        "lastConversionDate": { "type": "string", "maxLength": 20 },
+        "totalConversions": { "type": "integer" },
+        "totalBytesProcessed": { "type": "integer" },
+        "isBlocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "planId", "favoriteTools", "conversionsToday", "lastConversionDate", "totalConversions", "totalBytesProcessed", "isBlocked", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "HistoryRecord": {
+      "title": "HistoryRecord",
+      "description": "Metadata log of a completed or failed PDF tool operation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toolName": { "type": "string", "maxLength": 120 },
+        "fileName": { "type": "string", "maxLength": 220 },
+        "outputFileName": { "type": "string", "maxLength": 220 },
+        "originalSize": { "type": "integer" },
+        "outputSize": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["completed", "failed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "toolId", "toolName", "fileName", "outputFileName", "originalSize", "outputSize", "pageCount", "status", "createdAt"]
+    },
+    "ToolConfig": {
+      "title": "ToolConfig",
+      "description": "Admin-managed tool availability and tier flag.",
+      "type": "object",
+      "properties": {
+        "toolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enabled": { "type": "boolean" },
+        "isProOnly": { "type": "boolean" },
+        "category": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["toolId", "enabled", "isProOnly", "category", "updatedAt"]
+    },
+    "PricingPlan": {
+      "title": "PricingPlan",
+      "description": "Configurable subscription tier limits and Uzbek display copy.",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "enum": ["free", "pro", "business"] },
+        "name": { "type": "string", "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "monthlyPrice": { "type": "integer" },
+        "currency": { "type": "string", "maxLength": 12 },
+        "maxFileSizeMb": { "type": "integer" },
+        "dailyLimit": { "type": "integer" },
+        "features": { "type": "array", "description": "Up to 12 bullet strings" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["planId", "name", "tagline", "monthlyPrice", "currency", "maxFileSizeMb", "dailyLimit", "features", "isActive", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Site-wide announcement banner managed from admin panel.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 500 },
+        "type": { "type": "string", "enum": ["info", "warning", "success"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Support inquiry submitted by a verified signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global platform configuration doc.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "maxLength": 80 },
+        "supportEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "maintenanceMode": { "type": "boolean" },
+        "allowGuestProcessing": { "type": "boolean" },
+        "defaultMaxFileSizeMb": { "type": "integer" },
+        "footerNote": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "supportEmail", "maintenanceMode", "allowGuestProcessing", "defaultMaxFileSizeMb", "footerNote", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit record.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles accessible only to owner or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role grants managed only by admins."
+    },
+    "/history/{recordId}": {
+      "schema": { "$ref": "#/entities/HistoryRecord" },
+      "description": "Per-user conversion history records."
+    },
+    "/tools/{toolId}": {
+      "schema": { "$ref": "#/entities/ToolConfig" },
+      "description": "Publicly readable tool flags managed by admins."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/PricingPlan" },
+      "description": "Publicly readable pricing plans managed by admins."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Site-wide announcement banners."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "User support inquiries accessible to owner or admin."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global platform configuration."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit log trail."
+    }
+  }
+}

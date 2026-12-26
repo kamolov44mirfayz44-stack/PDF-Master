@@ -1,0 +1,297 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'kamolov44mirfayz44@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && (data.role == 'user' || data.role == 'admin')
+        && (data.planId == 'free' || data.planId == 'pro' || data.planId == 'business')
+        && data.favoriteTools is list && data.favoriteTools.size() <= 30
+        && (data.favoriteTools.size() == 0 || data.favoriteTools[0] is string)
+        && data.conversionsToday is int && data.conversionsToday >= 0 && data.conversionsToday <= 100000
+        && data.lastConversionDate is string && data.lastConversionDate.size() <= 20
+        && data.totalConversions is int && data.totalConversions >= 0 && data.totalConversions <= 10000000
+        && data.totalBytesProcessed is int && data.totalBytesProcessed >= 0
+        && data.isBlocked is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['userId', 'toolId', 'toolName', 'fileName', 'outputFileName', 'originalSize', 'outputSize', 'pageCount', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'toolId', 'toolName', 'fileName', 'outputFileName', 'originalSize', 'outputSize', 'pageCount', 'status', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.toolId)
+        && data.toolName is string && data.toolName.size() >= 1 && data.toolName.size() <= 120
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 220
+        && data.outputFileName is string && data.outputFileName.size() >= 1 && data.outputFileName.size() <= 220
+        && data.originalSize is int && data.originalSize >= 0
+        && data.outputSize is int && data.outputSize >= 0
+        && data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 50000
+        && (data.status == 'completed' || data.status == 'failed')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidToolConfig(data) {
+      return data.keys().hasAll(['toolId', 'enabled', 'isProOnly', 'category', 'updatedAt'])
+        && data.keys().hasOnly(['toolId', 'enabled', 'isProOnly', 'category', 'updatedAt'])
+        && isValidId(data.toolId)
+        && data.enabled is bool
+        && data.isProOnly is bool
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlan(data) {
+      return data.keys().hasAll(['planId', 'name', 'tagline', 'monthlyPrice', 'currency', 'maxFileSizeMb', 'dailyLimit', 'features', 'isActive', 'updatedAt'])
+        && data.keys().hasOnly(['planId', 'name', 'tagline', 'monthlyPrice', 'currency', 'maxFileSizeMb', 'dailyLimit', 'features', 'isActive', 'updatedAt'])
+        && (data.planId == 'free' || data.planId == 'pro' || data.planId == 'business')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.monthlyPrice is int && data.monthlyPrice >= 0 && data.monthlyPrice <= 100000000
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 12
+        && data.maxFileSizeMb is int && data.maxFileSizeMb >= 1 && data.maxFileSizeMb <= 2000
+        && data.dailyLimit is int && data.dailyLimit >= 1 && data.dailyLimit <= 100000
+        && data.features is list && data.features.size() <= 12
+        && (data.features.size() == 0 || data.features[0] is string)
+        && data.isActive is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'body', 'type', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'body', 'type', 'active', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 500
+        && (data.type == 'info' || data.type == 'warning' || data.type == 'success')
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 2000
+        && (data.status == 'new' || data.status == 'reviewed' || data.status == 'resolved')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['siteName', 'supportEmail', 'maintenanceMode', 'allowGuestProcessing', 'defaultMaxFileSizeMb', 'footerNote', 'updatedAt'])
+        && data.keys().hasOnly(['siteName', 'supportEmail', 'maintenanceMode', 'allowGuestProcessing', 'defaultMaxFileSizeMb', 'footerNote', 'updatedAt'])
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 80
+        && data.supportEmail is string && data.supportEmail.size() >= 3 && data.supportEmail.size() <= 180
+        && data.maintenanceMode is bool
+        && data.allowGuestProcessing is bool
+        && data.defaultMaxFileSizeMb is int && data.defaultMaxFileSizeMb >= 1 && data.defaultMaxFileSizeMb <= 500
+        && data.footerNote is string && data.footerNote.size() <= 240
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['adminUid', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && data.keys().hasOnly(['adminUid', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.adminUid)
+        && data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 180
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+        && data.targetType is string && data.targetType.size() >= 1 && data.targetType.size() <= 60
+        && isValidId(data.targetId)
+        && data.details is string && data.details.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // Connection probe doc
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    // Users collection (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'role', 'planId', 'favoriteTools', 'conversionsToday', 'lastConversionDate', 'totalConversions', 'totalBytesProcessed', 'isBlocked', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'planId', 'favoriteTools', 'conversionsToday', 'lastConversionDate', 'totalConversions', 'totalBytesProcessed', 'isBlocked', 'createdAt', 'updatedAt'])
+        && isValidUser(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().email == request.auth.token.email
+        && incoming().planId == 'free'
+        && incoming().isBlocked == false
+        && incoming().conversionsToday == 0
+        && incoming().totalConversions == 0
+        && incoming().totalBytesProcessed == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'user' || (incoming().role == 'admin' && isBootstrapAdmin()));
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().planId == existing().planId
+            && incoming().isBlocked == existing().isBlocked
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'favoriteTools', 'conversionsToday', 'lastConversionDate', 'totalConversions', 'totalBytesProcessed', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admin markers
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminMarker(incoming()) && incoming().uid == adminUid && incoming().grantedAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // History records (per-user scoped list)
+    match /history/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(recordId)
+        && isValidHistory(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(recordId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // Tools config (public read, admin write)
+    match /tools/{toolId} {
+      allow get: if isValidId(toolId);
+      allow list: if true;
+      allow create: if isValidId(toolId) && isAdmin() && isValidToolConfig(incoming()) && incoming().toolId == toolId && incoming().updatedAt == request.time;
+      allow update: if isValidId(toolId) && isAdmin() && isValidToolConfig(incoming()) && incoming().toolId == existing().toolId && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'isProOnly', 'category', 'updatedAt']);
+      allow delete: if isValidId(toolId) && isAdmin();
+    }
+
+    // Pricing plans (public read, admin write)
+    match /plans/{planId} {
+      allow get: if isValidId(planId);
+      allow list: if true;
+      allow create: if isValidId(planId) && isAdmin() && isValidPlan(incoming()) && incoming().planId == planId && incoming().updatedAt == request.time;
+      allow update: if isValidId(planId) && isAdmin() && isValidPlan(incoming()) && incoming().planId == existing().planId && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tagline', 'monthlyPrice', 'currency', 'maxFileSizeMb', 'dailyLimit', 'features', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(planId) && isAdmin();
+    }
+
+    // Announcements (public read when active, admin full CRUD)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().active == true || isAdmin());
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming()) && incoming().createdBy == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming()) && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'type', 'active', 'updatedAt']);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // Contact messages (verified user create/read own, admin manage)
+    match /contacts/{contactId} {
+      allow get: if isValidId(contactId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(contactId)
+        && isAdmin()
+        && isValidContact(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isValidId(contactId) && isAdmin();
+    }
+
+    // Global site settings
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['siteName', 'supportEmail', 'maintenanceMode', 'allowGuestProcessing', 'defaultMaxFileSizeMb', 'footerNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Audit logs (append-only immutable trail for admins)
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() && isValidAuditLog(incoming()) && incoming().adminUid == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "PDF MASTER",
+  "description": "PDF MASTER — zamonaviy, tezkor va xavfsiz onlayn PDF platformasi. Konvertatsiya, tahrirlash, OCR, imzo, himoya va to‘liq boshqaruv paneli.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

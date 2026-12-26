@@ -1,0 +1,67 @@
+import React from 'react';
+import {
+  Image,
+  FileText,
+  Sheet,
+  Presentation,
+  FileType,
+  FileImage,
+  Images,
+  Combine,
+  Scissors,
+  Minimize2,
+  RotateCw,
+  ArrowUpDown,
+  Trash2,
+  Type,
+  ImagePlus,
+  PenTool,
+  Lock,
+  LockOpen,
+  FileCode2,
+  AlignLeft,
+  ScanText,
+  Hash,
+  Stamp,
+  Maximize2,
+  FileEdit,
+  Printer,
+  File,
+} from 'lucide-react';
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Image,
+  FileText,
+  Sheet,
+  Presentation,
+  FileType,
+  FileImage,
+  Images,
+  Combine,
+  Scissors,
+  Minimize2,
+  RotateCw,
+  ArrowUpDown,
+  Trash2,
+  Type,
+  ImagePlus,
+  PenTool,
+  Lock,
+  LockOpen,
+  FileCode2,
+  AlignLeft,
+  ScanText,
+  Hash,
+  Stamp,
+  Maximize2,
+  FileEdit,
+  Printer,
+};
+
+export const ToolIcon: React.FC<{ name: string; className?: string }> = ({
+  name,
+  className = 'h-5 w-5',
+}) => {
+  const Icon = ICON_MAP[name] || File;
+  return <Icon className={className} />;
+};
